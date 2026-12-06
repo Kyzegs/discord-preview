@@ -159,9 +159,22 @@ export function displayName(u: unknown, member: unknown, look: Look, fallback = 
 // ---- Emoji
 
 // Every RGI emoji, sequences included (flags, keycaps, skin tones, ZWJ). The v flag makes it a set of fixed strings,
-// tried longest first, so a match never backtracks past one emoji.
-export const EMOJI = /(\p{RGI_Emoji})/v; // one capture group, for split()
-const ONE_EMOJI = /^\p{RGI_Emoji}$/v;
+// tried longest first, so a match never backtracks past one emoji. Safari before 17 has no v flag and would throw while
+// loading the module, so there a u-flag pattern of the same sequences stands in (it also takes a lone regional indicator).
+const PART = String.raw`(?:\p{EBase}\p{EMod}|\p{ExtPict}\u{FE0F}|\p{EPres})(?:[\u{E0020}-\u{E007E}]+\u{E007F})?`;
+const EMOJI_U = String.raw`(?:\p{RI}{2}|[#*0-9]\u{FE0F}\u{20E3}|${PART}(?:\u{200D}${PART})*)`;
+const V = (() => {
+  try {
+    return !!new RegExp('', 'v');
+  } catch {
+    return false;
+  }
+})();
+// `source` with each EMOJI in it standing for one emoji
+export const emojiRegex = (source: string, flags = '', v = V) =>
+  v ? new RegExp(source.replaceAll('EMOJI', String.raw`\p{RGI_Emoji}`), `${flags}v`) : new RegExp(source.replaceAll('EMOJI', EMOJI_U), `${flags}u`);
+export const EMOJI = emojiRegex('(EMOJI)'); // one capture group, for split()
+const ONE_EMOJI = emojiRegex('^EMOJI$');
 export const isEmoji = (s: string) => ONE_EMOJI.test(s);
 
 const TWEMOJI = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.3/assets/svg/';
