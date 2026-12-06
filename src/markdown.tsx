@@ -1,6 +1,6 @@
 import { type CSSProperties, Fragment, type ReactNode, useState } from 'react';
 import { arr, LOOKUP, own, safeHref, snowflake, str, TEXT } from './guard.ts';
-import { displayName, EMOJI, emojiUrl, hex, ICONS, IMG, LINK, type Look, mediaSrc, type Palette, TEXT_SIZES, timestampText, Tip, twemojiUrl } from './shared.tsx';
+import { displayName, EMOJI, emojiRegex, emojiUrl, hex, ICONS, IMG, LINK, type Look, mediaSrc, type Palette, TEXT_SIZES, timestampText, Tip, twemojiUrl } from './shared.tsx';
 
 // A safe markdown subset: React nodes only, never HTML strings (the one exception is the host's highlighter, in CodeBlock).
 
@@ -65,7 +65,7 @@ function plain(text: string, key: string, look: Look): ReactNode {
 }
 
 // Discord's jumbo emoji: content that is only emoji (custom or unicode, 1 to 30) and whitespace.
-const EMOJI_TOKEN = /<a?:\w+:\d+>|\p{RGI_Emoji}/gv;
+const EMOJI_TOKEN = emojiRegex(String.raw`<a?:\w+:\d+>|EMOJI`, 'g');
 export function jumbo(text: string): boolean {
   let n = 0;
   return !text.replace(EMOJI_TOKEN, () => (n++, '')).trim() && n > 0 && n <= 30;
